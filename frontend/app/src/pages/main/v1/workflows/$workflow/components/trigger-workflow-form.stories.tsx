@@ -432,3 +432,31 @@ export const NullableFormInputSubmits: Story = {
     await expectDispatchedNow({ name: 'valid', due: null });
   },
 };
+
+// The form's rewrite collapses `X | None` wherever it appears, which loosens a
+// `not` around one: null passes the rewrite but not the declared schema. The
+// form has no field error to show for that, so the dialog reports it.
+export const ErrorTheFormCannotShowIsReported: Story = {
+  args: { defaultInput: '{"name": "valid", "code": null}' },
+  parameters: {
+    msw: {
+      handlers: triggerHandlers({
+        ...inputJsonSchema,
+        properties: {
+          ...inputJsonSchema.properties,
+          code: { not: { anyOf: [{ type: 'string' }, { type: 'null' }] } },
+        },
+      }),
+    },
+  },
+  play: async () => {
+    await userEvent.click(
+      await screen.findByRole('tab', { name: 'Form' }, { timeout: 10_000 }),
+    );
+    await screen.findByRole('textbox', { name: /name/i });
+    await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    await expectBlocked(
+      "Input does not match the workflow's input schema: .code must NOT be valid",
+    );
+  },
+};

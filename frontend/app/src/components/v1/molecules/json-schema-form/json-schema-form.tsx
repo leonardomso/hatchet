@@ -30,8 +30,10 @@ type JsonSchemaFormProps = {
 
 export type JsonSchemaFormHandle = {
   // Validates the current value against the schema and shows its errors on
-  // every field, including ones the user has not touched yet.
-  validate: () => boolean;
+  // every field, including ones the user has not touched yet. `unshownError`
+  // is set when the value is invalid but the form found nothing to show, so
+  // the caller can report it instead.
+  validate: () => { valid: boolean; unshownError?: string };
 };
 
 // Default export so callers can React.lazy() it and keep rjsf and ajv out of
@@ -51,7 +53,7 @@ export default forwardRef<JsonSchemaFormHandle, JsonSchemaFormProps>(
       validate: () => {
         const form = formRef.current;
         if (!form) {
-          return false;
+          return { valid: false };
         }
         // The form renders a rewrite of the schema that drops null from
         // optional nullable fields, so the value is judged by the declared
@@ -61,10 +63,13 @@ export default forwardRef<JsonSchemaFormHandle, JsonSchemaFormProps>(
           schema as RJSFSchema,
         );
         if (errors.length === 0) {
-          return true;
+          return { valid: true };
         }
-        form.validateForm();
-        return false;
+        const shown = !form.validateForm();
+        return {
+          valid: false,
+          unshownError: shown ? undefined : errors[0].stack,
+        };
       },
     }));
 

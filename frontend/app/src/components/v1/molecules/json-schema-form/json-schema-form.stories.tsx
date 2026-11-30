@@ -101,7 +101,9 @@ function ValidateHarness(props: ComponentProps<typeof JsonSchemaForm>) {
       <JsonSchemaForm ref={ref} {...props} />
       <button
         type="button"
-        onClick={() => setResult(ref.current?.validate() ? 'valid' : 'invalid')}
+        onClick={() =>
+          setResult(ref.current?.validate().valid ? 'valid' : 'invalid')
+        }
       >
         Validate
       </button>
