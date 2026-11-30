@@ -86,8 +86,9 @@ export function TriggerWorkflowForm({
   // Submit awaits the schema validator before dispatching; it stays disabled
   // meanwhile so a second click cannot trigger twice.
   const [isCheckingInput, setIsCheckingInput] = useState(false);
-  // Closing the dialog bumps this, so a submit still awaiting the validator
-  // knows it was abandoned and does not trigger.
+  // Closing the dialog or picking another workflow bumps this, so a submit
+  // still awaiting the validator knows it was abandoned and does not trigger:
+  // its input was checked against a schema that no longer applies.
   const submitAttemptRef = useRef(0);
 
   const [timingOption, setTimingOption] =
@@ -450,6 +451,7 @@ export function TriggerWorkflowForm({
         <Combobox
           values={selectedWorkflowId ? [selectedWorkflowId] : []}
           setValues={(values) => {
+            submitAttemptRef.current += 1;
             setSelectedWorkflowId(values[0]);
             setInputMode('editor');
           }}
