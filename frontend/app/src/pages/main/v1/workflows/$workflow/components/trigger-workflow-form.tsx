@@ -382,16 +382,17 @@ export function TriggerWorkflowForm({
     // the contract the workflow declared.
     if (!isFormShown && jsonSchema) {
       setIsCheckingInput(true);
-      let error: string | undefined;
+      let schemaError;
       try {
-        const { default: schemaError } =
-          await import('@/components/v1/molecules/json-schema-form/schema-error');
-        error = schemaError(jsonSchema, inputObj);
+        ({ default: schemaError } =
+          await import('@/components/v1/molecules/json-schema-form/schema-error'));
       } catch {
         // the validator loads on demand, which fails on a stale or offline tab
-        setErrors([
-          "Could not check the input against the workflow's schema. Reload the page and try again.",
-        ]);
+        if (attempt === submitAttemptRef.current) {
+          setErrors([
+            "Could not check the input against the workflow's schema. Reload the page and try again.",
+          ]);
+        }
         return;
       } finally {
         setIsCheckingInput(false);
@@ -399,6 +400,7 @@ export function TriggerWorkflowForm({
       if (attempt !== submitAttemptRef.current) {
         return;
       }
+      const error = schemaError(jsonSchema, inputObj);
       if (error) {
         setErrors([
           `Input does not match the workflow's input schema: ${error}`,
