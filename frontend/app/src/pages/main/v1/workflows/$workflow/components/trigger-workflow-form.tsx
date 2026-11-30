@@ -86,7 +86,7 @@ export function TriggerWorkflowForm({
   // Submit awaits the schema validator before dispatching; it stays disabled
   // meanwhile so a second click cannot trigger twice.
   const [isCheckingInput, setIsCheckingInput] = useState(false);
-  // Closing the dialog or picking another workflow bumps this, so a submit
+  // Hiding the dialog or picking another workflow bumps this, so a submit
   // still awaiting the validator knows it was abandoned and does not trigger:
   // its input was checked against a schema that no longer applies.
   const submitAttemptRef = useRef(0);
@@ -130,6 +130,14 @@ export function TriggerWorkflowForm({
       debouncedSetSearch.cancel();
     };
   }, [debouncedSetSearch]);
+
+  // the parent can also hide the dialog without going through handleClose
+  const isOpen = show && canWrite;
+  useEffect(() => {
+    if (!isOpen) {
+      submitAttemptRef.current += 1;
+    }
+  }, [isOpen]);
 
   const handleClose = useCallback(() => {
     submitAttemptRef.current += 1;
@@ -440,7 +448,7 @@ export function TriggerWorkflowForm({
 
   return (
     <Dialog
-      open={show && canWrite}
+      open={isOpen}
       onOpenChange={(open) => {
         if (!open) {
           handleClose();
