@@ -2,7 +2,11 @@ import { prepareSchema } from './prepare-schema';
 import { templates, widgets } from './templates';
 import { validatorFor } from './validator';
 import Form from '@rjsf/core';
-import { ErrorTransformer, getDefaultFormState } from '@rjsf/utils';
+import {
+  ErrorTransformer,
+  getDefaultFormState,
+  type RJSFSchema,
+} from '@rjsf/utils';
 import {
   forwardRef,
   useEffect,
@@ -44,7 +48,24 @@ export default forwardRef<JsonSchemaFormHandle, JsonSchemaFormProps>(
 
     const formRef = useRef<Form>(null);
     useImperativeHandle(ref, () => ({
-      validate: () => formRef.current?.validateForm() ?? false,
+      validate: () => {
+        const form = formRef.current;
+        if (!form) {
+          return false;
+        }
+        // The form renders a rewrite of the schema that drops null from
+        // optional nullable fields, so the value is judged by the declared
+        // schema; the rewrite is only used to show the field errors.
+        const { errors } = validator.validateFormData(
+          form.state.formData,
+          schema as RJSFSchema,
+        );
+        if (errors.length === 0) {
+          return true;
+        }
+        form.validateForm();
+        return false;
+      },
     }));
 
     const [formData] = useState(() =>

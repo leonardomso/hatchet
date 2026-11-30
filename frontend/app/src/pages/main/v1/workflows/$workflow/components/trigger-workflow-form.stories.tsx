@@ -407,3 +407,28 @@ export const NewSubmitClearsPreviousErrors: Story = {
     ).not.toBeInTheDocument();
   },
 };
+
+// pydantic's shape for an optional `str | None` field. The form renders it as a
+// plain optional string, but null is still a value the workflow accepts.
+export const NullableFormInputSubmits: Story = {
+  args: { defaultInput: '{"name": "valid", "due": null}' },
+  parameters: {
+    msw: {
+      handlers: triggerHandlers({
+        ...inputJsonSchema,
+        properties: {
+          ...inputJsonSchema.properties,
+          due: { anyOf: [{ type: 'string' }, { type: 'null' }], default: null },
+        },
+      }),
+    },
+  },
+  play: async () => {
+    await userEvent.click(
+      await screen.findByRole('tab', { name: 'Form' }, { timeout: 10_000 }),
+    );
+    await screen.findByRole('textbox', { name: /name/i });
+    await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    await expectDispatchedNow({ name: 'valid', due: null });
+  },
+};
