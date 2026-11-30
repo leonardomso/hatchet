@@ -1,6 +1,7 @@
 import type { ValidatorType } from '@rjsf/utils';
 import { customizeValidator } from '@rjsf/validator-ajv8';
 import Ajv2020 from 'ajv/dist/2020';
+import draft07MetaSchema from 'ajv/dist/refs/json-schema-draft-07.json';
 
 // A schema that does not compile (an unresolvable `$ref`, say) says nothing
 // about the input, so it yields no errors rather than rejecting every value.
@@ -36,7 +37,18 @@ function skipUncompilableSchemas(validator: ValidatorType): ValidatorType {
 const draft2020Validator = skipUncompilableSchemas(
   customizeValidator({ AjvClass: Ajv2020 }),
 );
-const draft07Validator = skipUncompilableSchemas(customizeValidator());
+// Ajv knows the draft-07 meta-schema by its http id only, and schemas also
+// name it over https.
+const draft07Validator = skipUncompilableSchemas(
+  customizeValidator({
+    additionalMetaSchemas: [
+      {
+        ...draft07MetaSchema,
+        $id: 'https://json-schema.org/draft-07/schema',
+      },
+    ],
+  }),
+);
 
 const DRAFT_07 = /^https?:\/\/json-schema\.org\/draft-07\/schema#?$/;
 

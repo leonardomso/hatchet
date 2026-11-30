@@ -323,6 +323,26 @@ export const Draft07EditorInputStillValidated: Story = {
   },
 };
 
+// The draft-07 meta-schema's id is an http URL, but schemas also name it over
+// https.
+export const Draft07HttpsEditorInputStillValidated: Story = {
+  args: { defaultInput: '{}' },
+  parameters: {
+    msw: {
+      handlers: triggerHandlers({
+        $schema: 'https://json-schema.org/draft-07/schema#',
+        ...inputJsonSchema,
+      }),
+    },
+  },
+  play: async () => {
+    await submitWhenReady();
+    await expectBlocked(
+      "Input does not match the workflow's input schema: must have required property 'name'",
+    );
+  },
+};
+
 export const DoubleClickSubmitsOnce: Story = {
   args: { defaultInput: '{"name": "valid"}' },
   play: async () => {
