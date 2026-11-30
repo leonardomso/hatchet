@@ -136,3 +136,22 @@ export const ValidateOnDemand: Story = {
     await expect(canvas.getByRole('status')).toHaveTextContent(/^valid$/);
   },
 };
+
+// A map entry without a value is undefined in the form and absent once the
+// input is serialized, so it is not judged as a value of the wrong type.
+export const ValidateJudgesSerializedValue: Story = {
+  args: {
+    schema: {
+      type: 'object',
+      additionalProperties: { type: 'number' },
+    },
+    initialValue: { apples: undefined },
+  },
+  render: (args) => <ValidateHarness {...args} />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Validate' }));
+    await expect(await canvas.findByRole('status')).toHaveTextContent(
+      /^valid$/,
+    );
+  },
+};

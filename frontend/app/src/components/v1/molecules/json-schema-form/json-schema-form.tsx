@@ -57,9 +57,14 @@ export default forwardRef<JsonSchemaFormHandle, JsonSchemaFormProps>(
         }
         // The form renders a rewrite of the schema that drops null from
         // optional nullable fields, so the value is judged by the declared
-        // schema; the rewrite is only used to show the field errors.
+        // schema; the rewrite is only used to show the field errors. The
+        // value is judged as serialized, since that is what gets sent: a
+        // cleared map value is undefined in the form and absent once sent.
+        const sent: unknown = JSON.parse(
+          JSON.stringify(form.state.formData ?? {}),
+        );
         const { errors } = validator.validateFormData(
-          form.state.formData,
+          sent,
           schema as RJSFSchema,
         );
         if (errors.length === 0) {
