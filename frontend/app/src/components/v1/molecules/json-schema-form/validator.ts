@@ -4,17 +4,26 @@ import Ajv2020 from 'ajv/dist/2020';
 
 // A schema that does not compile (an unresolvable `$ref`, say) says nothing
 // about the input, so it yields no errors rather than rejecting every value.
+// The form validates on every change, so each schema's compile result is
+// checked once and remembered.
 function skipUncompilableSchemas(validator: ValidatorType): ValidatorType {
   const validateFormData = validator.validateFormData.bind(validator);
+  const compiles = new WeakMap<object, boolean>();
   validator.validateFormData = (formData, schema, ...rest) => {
-    const { validationError } = validator.rawValidation(schema, formData);
-    if (validationError) {
-      console.warn('Skipping validation: input schema does not compile', {
-        error: validationError,
-      });
-      return { errors: [], errorSchema: {} };
+    let ok = compiles.get(schema);
+    if (ok === undefined) {
+      const { validationError } = validator.rawValidation(schema, formData);
+      ok = !validationError;
+      compiles.set(schema, ok);
+      if (validationError) {
+        console.warn('Skipping validation: input schema does not compile', {
+          error: validationError,
+        });
+      }
     }
-    return validateFormData(formData, schema, ...rest);
+    return ok
+      ? validateFormData(formData, schema, ...rest)
+      : { errors: [], errorSchema: {} };
   };
   return validator;
 }
