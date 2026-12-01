@@ -90,6 +90,10 @@ export function TriggerWorkflowForm({
   // still awaiting the validator knows it was abandoned and does not trigger:
   // its input was checked against a schema that no longer applies.
   const submitAttemptRef = useRef(0);
+  // Input that fails the schema can still be sent on purpose, for example to
+  // exercise a workflow's failure handling: the first Submit warns, and a
+  // second one for the same workflow and input sends it.
+  const [confirmedInvalidInput, setConfirmedInvalidInput] = useState<string>();
 
   const [timingOption, setTimingOption] =
     useState<TimingOption>(defaultTimingOption);
@@ -145,6 +149,7 @@ export function TriggerWorkflowForm({
     setInput(defaultInput);
     setAddlMeta(defaultAddlMeta);
     setErrors([]);
+    setConfirmedInvalidInput(undefined);
     setInputMode('editor');
     setSelectedWorkflowId(defaultWorkflowId);
     setTimingOption(defaultTimingOption);
@@ -341,6 +346,19 @@ export function TriggerWorkflowForm({
     onError: handleApiError,
   });
 
+  const inputKey = `${selectedWorkflowId}\n${input}`;
+  const isInvalidInputConfirmed = confirmedInvalidInput === inputKey;
+
+  const warnInvalidInput = (detail?: string) => {
+    setErrors([
+      detail
+        ? `Input does not match the workflow's input schema: ${detail}`
+        : "Input does not match the workflow's input schema.",
+      'Submit again to send it anyway.',
+    ]);
+    setConfirmedInvalidInput(inputKey);
+  };
+
   const handleSubmit = async () => {
     const attempt = submitAttemptRef.current;
     // errors describe the previous attempt; this one reports its own
@@ -351,23 +369,21 @@ export function TriggerWorkflowForm({
       return;
     }
 
-    // Form mode submits only a value the form has validated, so nothing goes
-    // out while the form is still loading. The form shows its own errors, and
-    // the dialog reports any it could not place on a field.
+    // In form mode nothing goes out while the form is still loading. The form
+    // shows its own errors, and the dialog reports any it could not place on
+    // a field.
     const isFormShown = hasJsonSchema && inputMode === 'form';
     if (isFormShown) {
       if (!formRef.current) {
         setErrors(['The form is still loading. Try again in a moment.']);
         return;
       }
-      const { valid, unshownError } = formRef.current.validate();
-      if (!valid) {
-        if (unshownError) {
-          setErrors([
-            `Input does not match the workflow's input schema: ${unshownError}`,
-          ]);
+      if (!isInvalidInputConfirmed) {
+        const { valid, unshownError } = formRef.current.validate();
+        if (!valid) {
+          warnInvalidInput(unshownError);
+          return;
         }
-        return;
       }
     }
 
@@ -388,7 +404,7 @@ export function TriggerWorkflowForm({
 
     // The raw schema, not the form's rendering-oriented rewrite of it: it is
     // the contract the workflow declared.
-    if (!isFormShown && jsonSchema) {
+    if (!isFormShown && jsonSchema && !isInvalidInputConfirmed) {
       setIsCheckingInput(true);
       let schemaError;
       try {
@@ -410,9 +426,7 @@ export function TriggerWorkflowForm({
       }
       const error = schemaError(jsonSchema, inputObj);
       if (error) {
-        setErrors([
-          `Input does not match the workflow's input schema: ${error}`,
-        ]);
+        warnInvalidInput(error);
         return;
       }
     }
@@ -670,9 +684,10 @@ export function TriggerWorkflowForm({
               !selectedWorkflow ||
               isLoadingWorkflow
             }
+            variant={isInvalidInputConfirmed ? 'destructive' : 'default'}
             onClick={handleSubmit}
           >
-            Submit
+            {isInvalidInputConfirmed ? 'Submit anyway' : 'Submit'}
           </Button>
         </div>
         {(errors.length > 0 ||

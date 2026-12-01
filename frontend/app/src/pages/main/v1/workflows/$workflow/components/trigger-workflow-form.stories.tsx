@@ -480,3 +480,42 @@ export const ErrorTheFormCannotShowIsReported: Story = {
     );
   },
 };
+
+// Input that fails the schema is still sendable on purpose, for example to
+// exercise a workflow's failure handling: the first Submit warns, the second
+// sends it.
+export const InvalidEditorInputSubmitsAnyway: Story = {
+  args: { defaultInput: '{}' },
+  play: async () => {
+    await submitWhenReady();
+    await expectBlocked('Submit again to send it anyway.');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Submit anyway' }),
+    );
+    await expectDispatchedNow({});
+  },
+};
+
+export const InvalidFormInputSubmitsAnyway: Story = {
+  play: async () => {
+    await submitEmptyForm();
+    await expectBlocked('Submit again to send it anyway.');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Submit anyway' }),
+    );
+    await expectDispatchedNow({});
+  },
+};
+
+// The confirmation covers the input it was given for, so editing the input
+// asks again.
+export const EditedInputNeedsNewConfirmation: Story = {
+  play: async () => {
+    await submitEmptyForm();
+    await screen.findByRole('button', { name: 'Submit anyway' });
+    await userEvent.type(screen.getByRole('textbox', { name: /name/i }), 'a');
+    await expect(
+      await screen.findByRole('button', { name: 'Submit' }),
+    ).toBeVisible();
+  },
+};
